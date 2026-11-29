@@ -1,11 +1,11 @@
 import { apiClient } from '@/api/client'
 import type { PageResponse } from '@/api/pecas'
 import type {
+  Apontamento,
+  ApontamentoPayload,
   Manutencao,
   ManutencaoConcluirPayload,
   ManutencaoPayload,
-  ManutencaoTecnico,
-  ManutencaoTecnicoPayload,
   PecaUsada,
   ServicoTerceiro,
   ServicoTerceiroAtualizacaoPayload,
@@ -32,18 +32,13 @@ export async function criarManutencao(payload: ManutencaoPayload): Promise<Manut
   return data
 }
 
-export async function iniciarManutencao(id: number): Promise<Manutencao> {
-  const { data } = await apiClient.patch<Manutencao>(`/manutencoes/${id}/iniciar`)
-  return data
-}
-
 export async function buscarManutencao(id: number): Promise<Manutencao> {
   const { data } = await apiClient.get<Manutencao>(`/manutencoes/${id}`)
   return data
 }
 
-export async function cancelarManutencao(id: number): Promise<Manutencao> {
-  const { data } = await apiClient.patch<Manutencao>(`/manutencoes/${id}/cancelar`)
+export async function cancelarManutencao(id: number, motivo: string): Promise<Manutencao> {
+  const { data } = await apiClient.patch<Manutencao>(`/manutencoes/${id}/cancelar`, { motivo })
   return data
 }
 
@@ -52,18 +47,18 @@ export async function buscarPecasUsadas(id: number): Promise<PecaUsada[]> {
   return data
 }
 
-export async function buscarTecnicosDaManutencao(id: number): Promise<ManutencaoTecnico[]> {
-  const { data } = await apiClient.get<ManutencaoTecnico[]>(`/manutencoes/${id}/tecnicos`)
+export async function buscarApontamentos(manutencaoId: number): Promise<Apontamento[]> {
+  const { data } = await apiClient.get<Apontamento[]>(`/manutencoes/${manutencaoId}/apontamentos`)
   return data
 }
 
-export async function vincularTecnico(id: number, payload: ManutencaoTecnicoPayload): Promise<ManutencaoTecnico> {
-  const { data } = await apiClient.post<ManutencaoTecnico>(`/manutencoes/${id}/tecnicos`, payload)
+export async function criarApontamento(manutencaoId: number, payload: ApontamentoPayload): Promise<Apontamento> {
+  const { data } = await apiClient.post<Apontamento>(`/manutencoes/${manutencaoId}/apontamentos`, payload)
   return data
 }
 
-export async function removerTecnico(id: number, vinculoId: number): Promise<void> {
-  await apiClient.delete(`/manutencoes/${id}/tecnicos/${vinculoId}`)
+export async function excluirApontamento(manutencaoId: number, apontamentoId: number): Promise<void> {
+  await apiClient.delete(`/manutencoes/${manutencaoId}/apontamentos/${apontamentoId}`)
 }
 
 export async function buscarServicosTerceiros(manutencaoId: number): Promise<ServicoTerceiro[]> {

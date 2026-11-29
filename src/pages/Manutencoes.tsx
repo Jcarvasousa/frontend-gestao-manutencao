@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buscarManutencoes, iniciarManutencao } from '@/api/manutencoes'
+import { useQuery } from '@tanstack/react-query'
+import { buscarManutencoes } from '@/api/manutencoes'
 import { MaquinaSelect } from '@/components/MaquinaSelect'
 import { Button } from '@/components/ui/button'
 import { ManutencaoFormDialog } from '@/components/ManutencaoFormDialog'
@@ -14,15 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { invalidarDadosDeManutencao } from '@/lib/manutencaoQueries'
 import type { Manutencao,StatusManutencao, TipoManutencao } from '@/types/Manutencao'
 
 const PAGE_SIZE = 10
 
 const STATUS_OPTIONS: { value: StatusManutencao; label: string }[] = [
   { value: 'ABERTA', label: 'Aberta' },
-  { value: 'EM_ANDAMENTO', label: 'Em andamento' },
-  { value: 'AGUARDANDO_PECA', label: 'Aguardando peça' },
   { value: 'CONCLUIDA', label: 'Concluída' },
   { value: 'CANCELADA', label: 'Cancelada' },
 ]
@@ -42,26 +39,6 @@ const TIPO_LABELS: Record<TipoManutencao, string> = Object.fromEntries(
 
 function formatarDataHora(valor: string): string {
   return new Date(valor).toLocaleString('pt-BR')
-}
-
-function IniciarButton({ manutencao }: { manutencao: Manutencao }) {
-  const queryClient = useQueryClient()
-
-  const mutation = useMutation({
-    mutationFn: () => iniciarManutencao(manutencao.id),
-    onSuccess: () => {
-      invalidarDadosDeManutencao(queryClient)
-    },
-    onError: (error) => {
-      console.error('Falha ao iniciar manutenção', error)
-    },
-  })
-
-  return (
-    <Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-      {mutation.isPending ? 'Iniciando...' : 'Iniciar'}
-    </Button>
-  )
 }
 
 export function Manutencoes() {
@@ -198,7 +175,6 @@ export function Manutencoes() {
                         </Button>
                         {!finalizada && (
                           <>
-                            {manutencao.status === 'ABERTA' && <IniciarButton manutencao={manutencao} />}
                             <Button size="sm" onClick={() => setManutencaoAConcluir(manutencao)}>
                               Concluir
                             </Button>

@@ -1,23 +1,20 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  BarChart3,
   Box,
   ClipboardList,
   Cog,
   FileText,
-  Factory,
   LayoutDashboard,
   LogOut,
   Menu,
   ShoppingCart,
-  Users,
-  Wallet,
   X,
 } from 'lucide-react'
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { useAuth } from '@/context/AuthContext'
+import { GRUPO_CADASTROS, GRUPO_ESTOQUE, GRUPO_RELATORIOS } from '@/lib/navegacao'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })))
 const Maquinas = lazy(() => import('@/pages/Maquinas').then((m) => ({ default: m.Maquinas })))
@@ -35,18 +32,25 @@ const OrcamentosMensais = lazy(() =>
 )
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
 
-const navigation = [
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { label: 'Máquinas', path: '/maquinas', icon: Cog },
-  { label: 'Setores', path: '/setores', icon: Factory },
-  { label: 'Peças', path: '/pecas', icon: Box },
-  { label: 'Manutenções', path: '/manutencoes', icon: ClipboardList },
-  { label: 'Técnicos', path: '/tecnicos', icon: Users },
-  { label: 'Movimentações', path: '/estoque', icon: BarChart3 },
-  { label: 'Compras', path: '/compras', icon: ShoppingCart },
-  { label: 'Orçamentos', path: '/orcamentos', icon: Wallet },
-  { label: 'Relatórios', path: '/relatorios', icon: FileText },
+interface ItemMenu {
+  label: string
+  path: string
+  rotas: string[]
+  icon: typeof LayoutDashboard
+}
+
+const navigation: ItemMenu[] = [
+  { label: 'Dashboard', path: '/', rotas: ['/'], icon: LayoutDashboard },
+  { label: 'Manutenções', path: '/manutencoes', rotas: ['/manutencoes'], icon: ClipboardList },
+  { label: 'Estoque', path: '/pecas', rotas: GRUPO_ESTOQUE.abas.map((aba) => aba.path), icon: Box },
+  { label: 'Compras', path: '/compras', rotas: ['/compras'], icon: ShoppingCart },
+  { label: 'Cadastros', path: '/maquinas', rotas: GRUPO_CADASTROS.abas.map((aba) => aba.path), icon: Cog },
+  { label: 'Relatórios', path: '/relatorios', rotas: GRUPO_RELATORIOS.abas.map((aba) => aba.path), icon: FileText },
 ]
+
+function itemAtivo(item: ItemMenu, pathname: string): boolean {
+  return item.rotas.some((rota) => (rota === '/' ? pathname === '/' : pathname === rota || pathname.startsWith(`${rota}/`)))
+}
 
 function Marca() {
   return (
@@ -176,23 +180,22 @@ function AppLayout() {
           </button>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Navegação principal">
-          {navigation.map(({ label, path, icon: Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              end={path === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${isActive ? 'bg-surface text-foreground' : 'text-nav-foreground hover:bg-surface/60 hover:text-foreground'}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={18} strokeWidth={1.8} className={isActive ? 'text-primary' : undefined} />
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
+          {navigation.map((item) => {
+            const ativo = itemAtivo(item, location.pathname)
+            const Icon = item.icon
+
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                aria-current={ativo ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${ativo ? 'bg-surface text-foreground' : 'text-nav-foreground hover:bg-surface/60 hover:text-foreground'}`}
+              >
+                <Icon size={18} strokeWidth={1.8} className={ativo ? 'text-primary' : undefined} />
+                {item.label}
+              </Link>
+            )
+          })}
         </nav>
         <div className="space-y-3 border-t border-sidebar-border p-3">
           <div className="rounded-lg border border-border bg-card p-3 text-xs leading-relaxed">

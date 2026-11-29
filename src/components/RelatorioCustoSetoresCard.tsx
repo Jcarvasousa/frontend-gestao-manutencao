@@ -121,7 +121,7 @@ export function RelatorioCustoSetoresCard() {
                     </TableRow>
                   </TableFooter>
                 </Table>
-                <p className="mt-2 text-xs text-muted-foreground">Mão de obra = técnicos + terceiros</p>
+                <p className="mt-2 text-xs text-muted-foreground">Mão de obra = apontamentos de técnicos + notas de serviços de terceiros</p>
               </div>
               {/* Espaço reservado para o gráfico de rosca (lote de design). */}
               <div data-slot="grafico-rosca" className="w-full shrink-0 lg:w-72" />

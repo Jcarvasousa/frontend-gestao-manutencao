@@ -4,8 +4,6 @@ import { Bolinha, CardShell, Esqueleto, EstadoCarregando, EstadoErro } from '@/c
 
 const STATUS_INFO: Record<StatusManutencao, { rotulo: string; cor: string }> = {
   ABERTA: { rotulo: 'Abertas', cor: '#60A5FA' },
-  EM_ANDAMENTO: { rotulo: 'Em andamento', cor: '#FBBF24' },
-  AGUARDANDO_PECA: { rotulo: 'Aguardando peça', cor: '#A78BFA' },
   CONCLUIDA: { rotulo: 'Concluídas', cor: '#4ADE80' },
   CANCELADA: { rotulo: 'Canceladas', cor: '#94A3B8' },
 }
@@ -17,7 +15,7 @@ export function StatusCard() {
     <CardShell titulo="Manutenções por status" linkTexto="Ver manutenções" linkPara="/manutencoes" className="md:col-span-2 lg:col-span-12">
       {status.isPending ? (
         <EstadoCarregando rotulo="Carregando manutenções por status">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <div className="grid grid-cols-3 gap-4">
             {STATUS_ORDEM.map((s) => (
               <Esqueleto key={s} className="h-12" />
             ))}
@@ -43,7 +41,7 @@ function StatusConteudo({ contagens }: { contagens: Record<StatusManutencao, num
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-x-4 gap-y-4">
         {STATUS_ORDEM.map((s) => (
           <li key={s} className="min-w-0">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">

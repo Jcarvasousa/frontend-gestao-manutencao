@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { currencyFormatter } from '@/lib/formatadores'
 import { mensagemDeErro } from '@/lib/erros'
 import { invalidarDadosDeManutencao } from '@/lib/manutencaoQueries'
 import type { ServicoTerceiro, ServicoTerceiroAtualizacaoPayload } from '@/types/Manutencao'
@@ -24,15 +23,19 @@ interface ServicoTerceiroEdicaoDialogProps {
 }
 
 interface EdicaoFormValues {
-  valorFinal: string
+  valor: string
+  descricao: string
+  fornecedor: string
   observacao: string
 }
 
-type FieldErrors = Partial<Record<'valorFinal', string>>
+type FieldErrors = Partial<Record<'valor' | 'descricao', string>>
 
 function valoresIniciais(servico: ServicoTerceiro | null): EdicaoFormValues {
   return {
-    valorFinal: servico?.valorFinal != null ? String(servico.valorFinal) : '',
+    valor: servico ? String(servico.valor) : '',
+    descricao: servico?.descricao ?? '',
+    fornecedor: servico?.fornecedor ?? '',
     observacao: servico?.observacao ?? '',
   }
 }
@@ -47,7 +50,9 @@ export function ServicoTerceiroEdicaoDialog({ open, onOpenChange, servico }: Ser
       if (!servico) return null
 
       const payload: ServicoTerceiroAtualizacaoPayload = {
-        valorFinal: formValues.valorFinal.trim() === '' ? null : Number(formValues.valorFinal),
+        valor: Number(formValues.valor),
+        descricao: formValues.descricao.trim(),
+        fornecedor: formValues.fornecedor.trim() || null,
         observacao: formValues.observacao.trim() || null,
       }
 
@@ -81,10 +86,9 @@ export function ServicoTerceiroEdicaoDialog({ open, onOpenChange, servico }: Ser
     event.preventDefault()
     const errors: FieldErrors = {}
 
-    if (values.valorFinal.trim() !== '') {
-      const valorFinal = Number(values.valorFinal)
-      if (!Number.isFinite(valorFinal) || valorFinal < 0) errors.valorFinal = 'Informe um valor de 0 ou mais.'
-    }
+    const valor = Number(values.valor)
+    if (!values.descricao.trim()) errors.descricao = 'Informe a descrição do serviço.'
+    if (values.valor === '' || !Number.isFinite(valor) || valor <= 0) errors.valor = 'Informe um valor maior que 0.'
 
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
@@ -108,23 +112,37 @@ export function ServicoTerceiroEdicaoDialog({ open, onOpenChange, servico }: Ser
 
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <div className="grid gap-2">
-            <Label htmlFor="terceiro-valor-final">Valor final (R$)</Label>
+            <Label htmlFor="terceiro-edicao-descricao">Descrição</Label>
             <Input
-              id="terceiro-valor-final"
+              id="terceiro-edicao-descricao"
+              value={values.descricao}
+              onChange={(event) => handleChange('descricao', event.target.value)}
+              aria-invalid={Boolean(fieldErrors.descricao)}
+            />
+            {fieldErrors.descricao && <p className="text-sm text-destructive">{fieldErrors.descricao}</p>}
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="terceiro-edicao-fornecedor">Fornecedor</Label>
+            <Input
+              id="terceiro-edicao-fornecedor"
+              value={values.fornecedor}
+              onChange={(event) => handleChange('fornecedor', event.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="terceiro-valor-edicao">Valor (R$)</Label>
+            <Input
+              id="terceiro-valor-edicao"
               type="number"
               min="0"
               step="0.01"
-              value={values.valorFinal}
-              onChange={(event) => handleChange('valorFinal', event.target.value)}
-              aria-invalid={Boolean(fieldErrors.valorFinal)}
+              value={values.valor}
+              onChange={(event) => handleChange('valor', event.target.value)}
+              aria-invalid={Boolean(fieldErrors.valor)}
             />
-            <p className="text-sm text-muted-foreground">
-              {servico?.valorApurado != null
-                ? `Valor apurado: ${currencyFormatter.format(servico.valorApurado)}. `
-                : ''}
-              Deixe em branco para usar o valor apurado.
-            </p>
-            {fieldErrors.valorFinal && <p className="text-sm text-destructive">{fieldErrors.valorFinal}</p>}
+            {fieldErrors.valor && <p className="text-sm text-destructive">{fieldErrors.valor}</p>}
           </div>
 
           <div className="grid gap-2">

@@ -9,12 +9,18 @@ export interface Maquina {
 	status: StatusMaquina
 	criadaEm: string
 	atualizadaEm: string
+	motivoInativacao: string | null
 }
 
 export interface MaquinaPayload {
 	codigo: string
 	descricao: string
 	setorId: number | null
+}
+
+export interface MaquinaStatusPayload {
+	status: StatusMaquina
+	motivo?: string
 }
 
 export interface MaquinaFormValues {

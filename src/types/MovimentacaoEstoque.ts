@@ -1,4 +1,4 @@
-export type TipoMovimentacao = 'ENTRADA' | 'SAIDA' | 'AJUSTE' | 'DEVOLUCAO'
+export type TipoMovimentacao = 'ENTRADA' | 'SAIDA' | 'AJUSTE' | 'DEVOLUCAO' | 'SALDO_INICIAL'
 
 export const TIPO_MOVIMENTACAO_INFO: Record<
 	TipoMovimentacao,
@@ -8,6 +8,7 @@ export const TIPO_MOVIMENTACAO_INFO: Record<
 	SAIDA: { label: 'Saída', badgeVariant: 'destructive' },
 	AJUSTE: { label: 'Ajuste', badgeVariant: 'secondary' },
 	DEVOLUCAO: { label: 'Devolução', badgeVariant: 'outline' },
+	SALDO_INICIAL: { label: 'Saldo inicial', badgeVariant: 'default' },
 }
 
 export interface MovimentacaoEstoque {
@@ -27,12 +28,4 @@ export interface MovimentacaoSaidaPayload {
 	manutencaoId: number
 	quantidade: number
 	observacao: string | null
-}
-
-export type MovimentacaoDevolucaoPayload = MovimentacaoSaidaPayload
-
-export interface MovimentacaoAjustePayload {
-	pecaId: number
-	quantidadeNova: number
-	observacao: string
 }

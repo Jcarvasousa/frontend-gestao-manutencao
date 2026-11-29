@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buscarManutencao, cancelarManutencao, iniciarManutencao } from '@/api/manutencoes'
-import { ConfirmarDialog } from '@/components/ConfirmarDialog'
+import { buscarManutencao, cancelarManutencao } from '@/api/manutencoes'
 import { ManutencaoConcluirDialog } from '@/components/ManutencaoConcluirDialog'
 import { ManutencaoPecasSection } from '@/components/ManutencaoPecasSection'
-import { ManutencaoTecnicosSection } from '@/components/ManutencaoTecnicosSection'
+import { ManutencaoApontamentosSection } from '@/components/ManutencaoApontamentosSection'
 import { ManutencaoTerceirosSection } from '@/components/ManutencaoTerceirosSection'
+import { MotivoDialog } from '@/components/MotivoDialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { formatarData } from '@/lib/datas'
 import { mensagemDeErro } from '@/lib/erros'
 import { invalidarDadosDeManutencao, manutencaoKeys } from '@/lib/manutencaoQueries'
 import { manutencaoAceitaAlteracoes, STATUS_MANUTENCAO_LABELS } from '@/types/Manutencao'
@@ -35,32 +36,23 @@ export function ManutencaoDetalhesDialog({ open, onOpenChange, manutencaoId }: M
     enabled: open && manutencaoId != null,
   })
 
-  const iniciar = useMutation({
-    mutationFn: async (id: number) => iniciarManutencao(id),
-    onSuccess: async () => {
-      await invalidarDadosDeManutencao(queryClient)
-    },
-  })
-
   const cancelar = useMutation({
-    mutationFn: async (id: number) => cancelarManutencao(id),
+    mutationFn: async ({ id, motivo }: { id: number; motivo: string }) => cancelarManutencao(id, motivo),
     onSuccess: async () => {
       await invalidarDadosDeManutencao(queryClient)
       setIsCancelarOpen(false)
     },
   })
 
-  const { reset: resetIniciar } = iniciar
   const { reset: resetCancelar } = cancelar
 
   useEffect(() => {
     if (open) {
       setIsConcluirOpen(false)
       setIsCancelarOpen(false)
-      resetIniciar()
       resetCancelar()
     }
-  }, [open, manutencaoId, resetIniciar, resetCancelar])
+  }, [open, manutencaoId, resetCancelar])
 
   useEffect(() => {
     if (isCancelarOpen) resetCancelar()
@@ -77,7 +69,7 @@ export function ManutencaoDetalhesDialog({ open, onOpenChange, manutencaoId }: M
           <DialogDescription>
             {manutencao
               ? `Máquina ${manutencao.maquinaCodigo} — ${manutencao.problemaDescricao}`
-              : 'Peças, técnicos e serviços de terceiros desta manutenção.'}
+              : 'Peças, apontamentos e serviços de terceiros desta manutenção.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -97,16 +89,6 @@ export function ManutencaoDetalhesDialog({ open, onOpenChange, manutencaoId }: M
 
               {editavel && (
                 <div className="flex flex-wrap items-center gap-2">
-                  {query.data.status === 'ABERTA' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={iniciar.isPending}
-                      onClick={() => iniciar.mutate(query.data.id)}
-                    >
-                      {iniciar.isPending ? 'Iniciando...' : 'Iniciar'}
-                    </Button>
-                  )}
                   <Button size="sm" onClick={() => setIsConcluirOpen(true)}>
                     Concluir
                   </Button>
@@ -117,29 +99,44 @@ export function ManutencaoDetalhesDialog({ open, onOpenChange, manutencaoId }: M
               )}
             </div>
 
-            {iniciar.isError && (
-              <p className="text-sm text-destructive" role="alert">
-                {mensagemDeErro(iniciar.error, 'Não foi possível iniciar a manutenção. Tente novamente.')}
-              </p>
+            {(query.data.dataInicio || query.data.dataConclusao || query.data.dataParada) && (
+              <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-muted-foreground">Início</dt>
+                  <dd className="font-medium">{formatarData(query.data.dataInicio)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Conclusão</dt>
+                  <dd className="font-medium">{formatarData(query.data.dataConclusao)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Parada da máquina</dt>
+                  <dd className="font-medium">{formatarData(query.data.dataParada)}</dd>
+                </div>
+              </dl>
             )}
 
             {query.data.status === 'CANCELADA' && (
-              <p className="text-sm text-muted-foreground">
-                Manutenção cancelada: os dados abaixo são somente leitura.
-              </p>
+              <div className="grid gap-1 text-sm">
+                <p className="text-muted-foreground">Manutenção cancelada: os dados abaixo são somente leitura.</p>
+                {query.data.motivoCancelamento && (
+                  <p>
+                    <span className="text-muted-foreground">Motivo do cancelamento: </span>
+                    <span className="font-medium">{query.data.motivoCancelamento}</span>
+                  </p>
+                )}
+              </div>
             )}
             {query.data.status === 'CONCLUIDA' && (
-              <p className="text-sm text-muted-foreground">
-                Manutenção concluída: apenas o valor final e a observação dos serviços de terceiros podem ser editados.
-              </p>
+              <p className="text-sm text-muted-foreground">Manutenção concluída: os dados abaixo são somente leitura.</p>
             )}
 
             <ManutencaoPecasSection manutencaoId={query.data.id} editavel={editavel} />
-            <ManutencaoTecnicosSection manutencaoId={query.data.id} editavel={editavel} />
+            <ManutencaoApontamentosSection key={query.data.id} manutencaoId={query.data.id} editavel={editavel} />
             <ManutencaoTerceirosSection
               manutencaoId={query.data.id}
               editavel={editavel}
-              edicaoValorPermitida={query.data.status !== 'CANCELADA'}
+              edicaoValorPermitida={query.data.status === 'ABERTA'}
             />
           </div>
         )}
@@ -150,18 +147,19 @@ export function ManutencaoDetalhesDialog({ open, onOpenChange, manutencaoId }: M
           manutencao={query.data ?? null}
         />
 
-        <ConfirmarDialog
+        <MotivoDialog
           open={isCancelarOpen}
           onOpenChange={setIsCancelarOpen}
           titulo="Cancelar manutenção"
           descricao="Cancelar esta manutenção? As peças utilizadas serão devolvidas ao estoque e não será mais possível alterá-la. Esta ação não pode ser desfeita."
+          rotuloCampo="Motivo do cancelamento"
           rotuloConfirmar="Cancelar manutenção"
           rotuloPendente="Cancelando..."
           rotuloVoltar="Voltar"
           pendente={cancelar.isPending}
           erro={cancelar.isError ? mensagemDeErro(cancelar.error, 'Não foi possível cancelar a manutenção. Tente novamente.') : null}
-          onConfirmar={() => {
-            if (manutencaoId != null) cancelar.mutate(manutencaoId)
+          onConfirmar={(motivo) => {
+            if (manutencaoId != null) cancelar.mutate({ id: manutencaoId, motivo })
           }}
         />
       </DialogContent>

@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/table'
 import { NOMES_MESES } from '@/lib/meses'
 import type { OrcamentoMensal } from '@/types/OrcamentoMensal'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_RELATORIOS } from '@/lib/navegacao'
 
 const currencyFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -38,6 +40,8 @@ export function OrcamentosMensais() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Orçamento Mensal</h2>
+
+      <SubNav itens={GRUPO_RELATORIOS.abas} rotulo="Relatórios" />
 
       <div className="mt-6 flex items-center gap-3">
         <Button variant="outline" onClick={() => setAno((anoCorrente) => anoCorrente - 1)}>

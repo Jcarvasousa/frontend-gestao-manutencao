@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { buscarPecasUsadas } from '@/api/manutencoes'
 import { registrarSaida } from '@/api/movimentacoes'
-import { PecaDevolucaoDialog } from '@/components/PecaDevolucaoDialog'
 import { PecaSelect } from '@/components/PecaSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +17,6 @@ import {
 import { mensagemDeErro } from '@/lib/erros'
 import { currencyFormatter } from '@/lib/formatadores'
 import { invalidarDadosDeManutencao, manutencaoKeys } from '@/lib/manutencaoQueries'
-import type { PecaUsada } from '@/types/Manutencao'
 import type { MovimentacaoSaidaPayload } from '@/types/MovimentacaoEstoque'
 import type { Peca } from '@/types/Peca'
 import { UNIDADE_MEDIDA_LABELS } from '@/types/UnidadeMedida'
@@ -49,7 +47,6 @@ export function ManutencaoPecasSection({ manutencaoId, editavel }: ManutencaoPec
   const [values, setValues] = useState<UsoFormValues>(() => valoresIniciais())
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pecaSelecionada, setPecaSelecionada] = useState<Peca | null>(null)
-  const [pecaADevolver, setPecaADevolver] = useState<PecaUsada | null>(null)
 
   const query = useQuery({
     queryKey: manutencaoKeys.pecasUsadas(manutencaoId),
@@ -136,7 +133,6 @@ export function ManutencaoPecasSection({ manutencaoId, editavel }: ManutencaoPec
                 <TableHead>Nome</TableHead>
                 <TableHead>Quantidade</TableHead>
                 <TableHead>Custo total</TableHead>
-                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -148,16 +144,6 @@ export function ManutencaoPecasSection({ manutencaoId, editavel }: ManutencaoPec
                     {item.quantidadeUsada} {UNIDADE_MEDIDA_LABELS[item.unidadeMedida] ?? item.unidadeMedida}
                   </TableCell>
                   <TableCell>{currencyFormatter.format(item.custoTotal)}</TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!editavel || item.saldoDevolvivel < 1}
-                      onClick={() => setPecaADevolver(item)}
-                    >
-                      Devolver
-                    </Button>
-                  </TableCell>
                 </TableRow>
               ))}
               <TableRow>
@@ -165,7 +151,6 @@ export function ManutencaoPecasSection({ manutencaoId, editavel }: ManutencaoPec
                   Total de peças
                 </TableCell>
                 <TableCell className="font-semibold">{currencyFormatter.format(totalCusto)}</TableCell>
-                <TableCell />
               </TableRow>
             </TableBody>
           </Table>
@@ -232,15 +217,6 @@ export function ManutencaoPecasSection({ manutencaoId, editavel }: ManutencaoPec
           </div>
         </form>
       )}
-
-      <PecaDevolucaoDialog
-        open={Boolean(pecaADevolver)}
-        onOpenChange={(open) => {
-          if (!open) setPecaADevolver(null)
-        }}
-        manutencaoId={manutencaoId}
-        pecaUsada={pecaADevolver}
-      />
     </section>
   )
 }

@@ -5,6 +5,7 @@ import { atualizarStatusMaquina, buscarMaquinas } from '@/api/maquinas'
 import { buscarSetores } from '@/api/setores'
 import { Button } from '@/components/ui/button'
 import { MaquinaFormDialog } from '@/components/MaquinaFormDialog'
+import { MotivoDialog } from '@/components/MotivoDialog'
 import {
   Table,
   TableBody,
@@ -14,8 +15,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
-import type { Maquina, StatusMaquina } from '@/types/Maquina'
+import { mensagemDeErro } from '@/lib/erros'
+import type { Maquina, MaquinaStatusPayload, StatusMaquina } from '@/types/Maquina'
 import type { Setor } from '@/types/Setor'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_CADASTROS } from '@/lib/navegacao'
 
 const PAGE_SIZE = 10
 
@@ -28,31 +32,68 @@ const STATUS_OPTIONS: { value: StatusMaquina; label: string }[] = [
 
 function StatusSelect({ maquina }: { maquina: Maquina }) {
   const queryClient = useQueryClient()
+  const [inativando, setInativando] = useState(false)
 
   const mutation = useMutation({
-    mutationFn: (status: StatusMaquina) => atualizarStatusMaquina(maquina.id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maquinas'] })
-    },
-    onError: (error) => {
-      console.error('Falha ao atualizar status da máquina', error)
+    mutationFn: (payload: MaquinaStatusPayload) => atualizarStatusMaquina(maquina.id, payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['maquinas'] })
+      setInativando(false)
     },
   })
 
+  const { reset: resetMutation } = mutation
+
+  useEffect(() => {
+    if (inativando) resetMutation()
+  }, [inativando, resetMutation])
+
+  function aoEscolher(novoStatus: StatusMaquina) {
+    if (novoStatus === maquina.status) return
+    if (novoStatus === 'INATIVA') {
+      setInativando(true)
+      return
+    }
+    mutation.mutate({ status: novoStatus })
+  }
+
   return (
-    <select
-      aria-label={`Status da máquina ${maquina.codigo}`}
-      value={maquina.status}
-      disabled={mutation.isPending}
-      onChange={(event) => mutation.mutate(event.target.value as StatusMaquina)}
-      className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-    >
-      {STATUS_OPTIONS.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="grid gap-1">
+      <select
+        aria-label={`Status da máquina ${maquina.codigo}`}
+        value={maquina.status}
+        disabled={mutation.isPending}
+        onChange={(event) => aoEscolher(event.target.value as StatusMaquina)}
+        className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+      >
+        {STATUS_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {maquina.status === 'INATIVA' && maquina.motivoInativacao && (
+        <span className="text-xs text-muted-foreground">{maquina.motivoInativacao}</span>
+      )}
+      {!inativando && mutation.isError && (
+        <span className="text-xs text-destructive" role="alert">
+          {mensagemDeErro(mutation.error, 'Não foi possível alterar o status. Tente novamente.')}
+        </span>
+      )}
+      <MotivoDialog
+        open={inativando}
+        onOpenChange={setInativando}
+        titulo="Inativar máquina"
+        descricao={`Informe o motivo da inativação da máquina ${maquina.codigo}.`}
+        rotuloConfirmar="Inativar"
+        rotuloPendente="Inativando..."
+        pendente={mutation.isPending}
+        erro={
+          mutation.isError ? mensagemDeErro(mutation.error, 'Não foi possível inativar a máquina. Tente novamente.') : null
+        }
+        onConfirmar={(motivo) => mutation.mutate({ status: 'INATIVA', motivo })}
+      />
+    </div>
   )
 }
 
@@ -106,6 +147,8 @@ export function Maquinas() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Máquinas</h2>
+
+      <SubNav itens={GRUPO_CADASTROS.abas} rotulo="Cadastros" />
 
       <div className="mt-6 flex justify-end">
         <Button onClick={() => setIsCreateDialogOpen(true)}>Nova Máquina</Button>
