@@ -23,9 +23,10 @@ Interface web do sistema de gestão de manutenção industrial (CMMS). Este repo
 ## O que tem aqui
 
 - **Dashboard** com indicadores (backlog, MTTR, orçamento do mês, custo do mês), manutenções por status, peças abaixo do mínimo, custo dos últimos 12 meses (barras empilhadas), custo por setor e preventiva × corretiva (roscas).
-- **Painel de Detalhes da manutenção:** registrar uso de peça, devolver, vincular técnico com horas, registrar serviço de terceiro (valor total ou horas × valor/hora), editar o valor final, concluir e cancelar.
+- **Painel de Detalhes da manutenção:** registrar uso de peça, lançar apontamentos de horas (técnico ou serviço de terceiro, por data), registrar notas de serviço de terceiro com valor único, concluir (datas de início, conclusão e parada) e cancelar com motivo, o que devolve as peças ao estoque. A OS tem só três status: aberta, concluída e cancelada.
+- **Estoque e implantação:** a peça nasce zerada; durante a implantação o saldo entra pelo botão "Saldo inicial" (quantidade, custo e justificativa). Depois de encerrar a implantação, o estoque só muda por compras recebidas e uso em manutenções; reabrir exige justificativa.
 - **Relatórios de custo:** por várias máquinas (mistura de setores) e por setores, mensal, anual ou total acumulado, com download em PDF.
-- **Cadastros:** máquinas, setores, peças, técnicos, compras e orçamentos, com filtros e busca.
+- **Cadastros:** máquinas, setores, peças, técnicos, compras e orçamentos, com filtros e busca. Inativar máquina, setor ou técnico exige motivo; setores e técnicos podem ser reativados.
 - **Responsivo:** menu lateral que vira gaveta em telas menores e cards no lugar de tabelas quando falta espaço.
 
 

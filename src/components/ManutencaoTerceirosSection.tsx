@@ -15,49 +15,31 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { mensagemDeErro } from '@/lib/erros'
-import { currencyFormatter, horasFormatter } from '@/lib/formatadores'
+import { currencyFormatter } from '@/lib/formatadores'
 import { invalidarDadosDeManutencao, manutencaoKeys } from '@/lib/manutencaoQueries'
 import type { ServicoTerceiro, ServicoTerceiroPayload } from '@/types/Manutencao'
 
 interface ManutencaoTerceirosSectionProps {
   manutencaoId: number
   editavel: boolean
-  // Em CONCLUIDA só o valor final e a observação do terceiro podem ser alterados.
+  // Edição e exclusão só valem com a manutenção ABERTA.
   edicaoValorPermitida: boolean
 }
-
-type ModoValor = 'total' | 'horas'
 
 interface TerceiroFormValues {
   descricao: string
   fornecedor: string
-  modo: ModoValor
-  valorApurado: string
-  horasTrabalhadas: string
-  valorHora: string
+  valor: string
 }
 
-type FieldErrors = Partial<Record<'descricao' | 'valorApurado' | 'horasTrabalhadas' | 'valorHora', string>>
-
-const MODO_OPTIONS: { value: ModoValor; label: string }[] = [
-  { value: 'total', label: 'Valor total' },
-  { value: 'horas', label: 'Horas × valor/hora' },
-]
+type FieldErrors = Partial<Record<'descricao' | 'valor', string>>
 
 function valoresIniciais(): TerceiroFormValues {
   return {
     descricao: '',
     fornecedor: '',
-    modo: 'total',
-    valorApurado: '',
-    horasTrabalhadas: '',
-    valorHora: '',
+    valor: '',
   }
-}
-
-function valorEfetivo(servico: ServicoTerceiro): { valor: number | null; origem: 'final' | 'apurado' } {
-  if (servico.valorFinal != null) return { valor: servico.valorFinal, origem: 'final' }
-  return { valor: servico.valorApurado, origem: 'apurado' }
 }
 
 export function ManutencaoTerceirosSection({
@@ -78,17 +60,11 @@ export function ManutencaoTerceirosSection({
 
   const mutation = useMutation({
     mutationFn: async (formValues: TerceiroFormValues) => {
-      // Nunca enviar os dois modos juntos: o backend responde 400 se misturar.
       const payload: ServicoTerceiroPayload = {
         manutencaoId,
         descricao: formValues.descricao.trim(),
         fornecedor: formValues.fornecedor.trim() || null,
-        ...(formValues.modo === 'total'
-          ? { valorApurado: Number(formValues.valorApurado) }
-          : {
-              horasTrabalhadas: Number(formValues.horasTrabalhadas),
-              valorHora: Number(formValues.valorHora),
-            }),
+        valor: Number(formValues.valor),
       }
 
       return criarServicoTerceiro(payload)
@@ -135,20 +111,9 @@ export function ManutencaoTerceirosSection({
 
     if (!values.descricao.trim()) errors.descricao = 'Informe a descrição do serviço.'
 
-    if (values.modo === 'total') {
-      const valor = Number(values.valorApurado)
-      if (values.valorApurado === '' || !Number.isFinite(valor) || valor < 0) {
-        errors.valorApurado = 'Informe um valor de 0 ou mais.'
-      }
-    } else {
-      const horas = Number(values.horasTrabalhadas)
-      const valorHora = Number(values.valorHora)
-      if (values.horasTrabalhadas === '' || !Number.isFinite(horas) || horas <= 0) {
-        errors.horasTrabalhadas = 'Informe as horas (maior que 0).'
-      }
-      if (values.valorHora === '' || !Number.isFinite(valorHora) || valorHora < 0) {
-        errors.valorHora = 'Informe um valor/hora de 0 ou mais.'
-      }
+    const valor = Number(values.valor)
+    if (values.valor === '' || !Number.isFinite(valor) || valor <= 0) {
+      errors.valor = 'Informe um valor maior que 0.'
     }
 
     setFieldErrors(errors)
@@ -158,15 +123,7 @@ export function ManutencaoTerceirosSection({
   }
 
   const servicos = query.data ?? []
-  const totalCusto = servicos.reduce((total, item) => total + (valorEfetivo(item).valor ?? 0), 0)
-
-  const horasPrevia = Number(values.horasTrabalhadas)
-  const valorHoraPrevia = Number(values.valorHora)
-  const previaValida =
-    values.horasTrabalhadas !== '' &&
-    values.valorHora !== '' &&
-    Number.isFinite(horasPrevia) &&
-    Number.isFinite(valorHoraPrevia)
+  const totalCusto = servicos.reduce((total, item) => total + item.valor, 0)
 
   return (
     <section className="grid gap-3" aria-labelledby="detalhes-terceiros-titulo">
@@ -195,46 +152,34 @@ export function ManutencaoTerceirosSection({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {servicos.map((servico) => {
-                const { valor, origem } = valorEfetivo(servico)
-
-                return (
-                  <TableRow key={servico.id}>
-                    <TableCell className="font-medium">{servico.descricao}</TableCell>
-                    <TableCell>{servico.fornecedor ?? '—'}</TableCell>
-                    <TableCell>
-                      <span className="block">{valor != null ? currencyFormatter.format(valor) : '—'}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {origem === 'final' ? 'valor final' : 'valor apurado'}
-                        {origem === 'apurado' && servico.horasTrabalhadas != null && servico.valorHora != null
-                          ? ` (${horasFormatter.format(servico.horasTrabalhadas)} h × ${currencyFormatter.format(servico.valorHora)})`
-                          : ''}
-                      </span>
-                    </TableCell>
-                    <TableCell>{servico.observacao ?? '—'}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!edicaoValorPermitida}
-                          onClick={() => setServicoEmEdicao(servico)}
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!editavel}
-                          onClick={() => setServicoARemover(servico)}
-                        >
-                          Remover
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
+              {servicos.map((servico) => (
+                <TableRow key={servico.id}>
+                  <TableCell className="font-medium">{servico.descricao}</TableCell>
+                  <TableCell>{servico.fornecedor ?? '—'}</TableCell>
+                  <TableCell>{currencyFormatter.format(servico.valor)}</TableCell>
+                  <TableCell>{servico.observacao ?? '—'}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!edicaoValorPermitida}
+                        onClick={() => setServicoEmEdicao(servico)}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!editavel}
+                        onClick={() => setServicoARemover(servico)}
+                      >
+                        Remover
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
               <TableRow>
                 <TableCell colSpan={2} className="text-right font-medium">
                   Total de terceiros
@@ -249,7 +194,7 @@ export function ManutencaoTerceirosSection({
 
       {editavel && (
         <form className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2" onSubmit={handleSubmit}>
-          <p className="text-sm font-medium sm:col-span-2">Novo serviço de terceiro</p>
+          <p className="text-sm font-medium sm:col-span-2">Nova nota de serviço de terceiro</p>
 
           {mutation.isError && (
             <p className="text-sm text-destructive sm:col-span-2" role="alert">
@@ -278,82 +223,18 @@ export function ManutencaoTerceirosSection({
           </div>
 
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="terceiro-modo">Forma de cobrança</Label>
-            <select
-              id="terceiro-modo"
-              value={values.modo}
-              onChange={(event) => {
-                const modo: ModoValor = event.target.value === 'horas' ? 'horas' : 'total'
-                handleChange('modo', modo)
-                setFieldErrors((currentErrors) => ({
-                  ...currentErrors,
-                  valorApurado: undefined,
-                  horasTrabalhadas: undefined,
-                  valorHora: undefined,
-                }))
-              }}
-              className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-            >
-              {MODO_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Label htmlFor="terceiro-valor">Valor (R$)</Label>
+            <Input
+              id="terceiro-valor"
+              type="number"
+              min="0"
+              step="0.01"
+              value={values.valor}
+              onChange={(event) => handleChange('valor', event.target.value)}
+              aria-invalid={Boolean(fieldErrors.valor)}
+            />
+            {fieldErrors.valor && <p className="text-sm text-destructive">{fieldErrors.valor}</p>}
           </div>
-
-          {values.modo === 'total' ? (
-            <div className="grid gap-2 sm:col-span-2">
-              <Label htmlFor="terceiro-valor-apurado">Valor total (R$)</Label>
-              <Input
-                id="terceiro-valor-apurado"
-                type="number"
-                min="0"
-                step="0.01"
-                value={values.valorApurado}
-                onChange={(event) => handleChange('valorApurado', event.target.value)}
-                aria-invalid={Boolean(fieldErrors.valorApurado)}
-              />
-              {fieldErrors.valorApurado && <p className="text-sm text-destructive">{fieldErrors.valorApurado}</p>}
-            </div>
-          ) : (
-            <>
-              <div className="grid gap-2">
-                <Label htmlFor="terceiro-horas">Horas trabalhadas</Label>
-                <Input
-                  id="terceiro-horas"
-                  type="number"
-                  min="0"
-                  step="0.25"
-                  value={values.horasTrabalhadas}
-                  onChange={(event) => handleChange('horasTrabalhadas', event.target.value)}
-                  aria-invalid={Boolean(fieldErrors.horasTrabalhadas)}
-                />
-                {fieldErrors.horasTrabalhadas && (
-                  <p className="text-sm text-destructive">{fieldErrors.horasTrabalhadas}</p>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="terceiro-valor-hora">Valor por hora (R$)</Label>
-                <Input
-                  id="terceiro-valor-hora"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={values.valorHora}
-                  onChange={(event) => handleChange('valorHora', event.target.value)}
-                  aria-invalid={Boolean(fieldErrors.valorHora)}
-                />
-                {fieldErrors.valorHora && <p className="text-sm text-destructive">{fieldErrors.valorHora}</p>}
-              </div>
-              {previaValida && (
-                <p className="text-sm text-muted-foreground sm:col-span-2">
-                  Prévia: {horasFormatter.format(horasPrevia)} h × {currencyFormatter.format(valorHoraPrevia)} ={' '}
-                  {currencyFormatter.format(horasPrevia * valorHoraPrevia)} (o valor oficial é calculado pelo servidor)
-                </p>
-              )}
-            </>
-          )}
 
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={mutation.isPending}>

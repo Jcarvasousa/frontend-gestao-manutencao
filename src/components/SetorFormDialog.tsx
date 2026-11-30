@@ -26,7 +26,6 @@ type FieldErrors = Partial<Record<'nome', string>>
 function valoresIniciais(setor?: Setor | null): SetorFormValues {
   return {
     nome: setor?.nome ?? '',
-    ativo: setor?.ativo ?? true,
   }
 }
 
@@ -40,7 +39,6 @@ export function SetorFormDialog({ open, onOpenChange, setor }: SetorFormDialogPr
     mutationFn: async (formValues: SetorFormValues) => {
       const payload: SetorPayload = {
         nome: formValues.nome.trim(),
-        ativo: formValues.ativo,
       }
 
       return isEditing && setor ? atualizarSetor(setor.id, payload) : criarSetor(payload)
@@ -106,17 +104,6 @@ export function SetorFormDialog({ open, onOpenChange, setor }: SetorFormDialogPr
               aria-invalid={Boolean(fieldErrors.nome)}
             />
             {fieldErrors.nome && <p className="text-sm text-destructive">{fieldErrors.nome}</p>}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              id="setor-ativo"
-              type="checkbox"
-              checked={values.ativo}
-              onChange={(event) => handleChange('ativo', event.target.checked)}
-              className="size-4 rounded border-input"
-            />
-            <Label htmlFor="setor-ativo">Ativo</Label>
           </div>
 
           <DialogFooter>

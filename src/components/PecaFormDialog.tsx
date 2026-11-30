@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { mensagemDeErro } from '@/lib/erros'
-import type { Peca, PecaEdicaoPayload, PecaFormValues, PecaPayload } from '@/types/Peca'
+import type { Peca, PecaFormValues, PecaPayload } from '@/types/Peca'
 import { UNIDADE_MEDIDA_OPTIONS, type UnidadeMedida } from '@/types/UnidadeMedida'
 
 const currencyFormatter = new Intl.NumberFormat('pt-BR', {
@@ -28,7 +28,7 @@ interface PecaFormDialogProps {
   peca?: Peca | null
 }
 
-type FieldErrors = Partial<Record<'codigo' | 'nome' | 'unidadeMedida' | 'quantidadeAtual', string>>
+type FieldErrors = Partial<Record<'codigo' | 'nome' | 'unidadeMedida', string>>
 
 function valoresIniciais(peca?: Peca | null): PecaFormValues {
   return {
@@ -37,9 +37,7 @@ function valoresIniciais(peca?: Peca | null): PecaFormValues {
     categoria: peca?.categoria ?? '',
     unidadeMedida: peca?.unidadeMedida ?? '',
     localizacaoFisica: peca?.localizacaoFisica ?? '',
-    quantidadeAtual: peca?.quantidadeAtual ?? 0,
     estoqueMinimo: peca?.estoqueMinimo ?? '',
-    custoUnitario: peca?.custoUnitario ?? '',
   }
 }
 
@@ -58,7 +56,7 @@ export function PecaFormDialog({ open, onOpenChange, peca }: PecaFormDialogProps
 
   const mutation = useMutation({
     mutationFn: async (formValues: PecaFormValues) => {
-      const payloadEdicao: PecaEdicaoPayload = {
+      const payload: PecaPayload = {
         codigo: formValues.codigo.trim(),
         nome: formValues.nome.trim(),
         categoria: formValues.categoria.trim() || null,
@@ -67,14 +65,7 @@ export function PecaFormDialog({ open, onOpenChange, peca }: PecaFormDialogProps
         estoqueMinimo: formValues.estoqueMinimo === '' ? null : formValues.estoqueMinimo,
       }
 
-      if (isEditing && peca) return atualizarPeca(peca.id, payloadEdicao)
-
-      const payloadCriacao: PecaPayload = {
-        ...payloadEdicao,
-        quantidadeAtual: formValues.quantidadeAtual,
-        custoUnitario: formValues.custoUnitario === '' ? null : formValues.custoUnitario,
-      }
-      return criarPeca(payloadCriacao)
+      return isEditing && peca ? atualizarPeca(peca.id, payload) : criarPeca(payload)
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['pecas'] })
@@ -97,7 +88,6 @@ export function PecaFormDialog({ open, onOpenChange, peca }: PecaFormDialogProps
     if (!values.codigo.trim()) errors.codigo = 'Informe o código.'
     if (!values.nome.trim()) errors.nome = 'Informe o nome.'
     if (!values.unidadeMedida) errors.unidadeMedida = 'Informe a unidade de medida.'
-    if (!isEditing && values.quantidadeAtual < 0) errors.quantidadeAtual = 'A quantidade não pode ser negativa.'
 
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
@@ -181,35 +171,6 @@ export function PecaFormDialog({ open, onOpenChange, peca }: PecaFormDialogProps
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="peca-quantidade-atual">Quantidade Atual</Label>
-            {isEditing && peca ? (
-              <>
-                <p id="peca-quantidade-atual" className="text-sm font-medium">
-                  {peca.quantidadeAtual}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Alterado apenas por movimentações e ajustes de estoque.
-                </p>
-              </>
-            ) : (
-              <>
-                <Input
-                  id="peca-quantidade-atual"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={values.quantidadeAtual}
-                  onChange={(event) => handleChange('quantidadeAtual', Number(event.target.value))}
-                  aria-invalid={Boolean(fieldErrors.quantidadeAtual)}
-                />
-                {fieldErrors.quantidadeAtual && (
-                  <p className="text-sm text-destructive">{fieldErrors.quantidadeAtual}</p>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="grid gap-2">
             <Label htmlFor="peca-estoque-minimo">Estoque Mínimo</Label>
             <Input
               id="peca-estoque-minimo"
@@ -221,28 +182,30 @@ export function PecaFormDialog({ open, onOpenChange, peca }: PecaFormDialogProps
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="peca-custo-unitario">Custo Unitário</Label>
-            {isEditing && peca ? (
-              <>
+          {isEditing && peca ? (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="peca-quantidade-atual">Quantidade Atual</Label>
+                <p id="peca-quantidade-atual" className="text-sm font-medium">
+                  {peca.quantidadeAtual}
+                </p>
+                <p className="text-xs text-muted-foreground">Alterada apenas por movimentações de estoque.</p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="peca-custo-unitario">Custo Unitário</Label>
                 <p id="peca-custo-unitario" className="text-sm font-medium">
                   {peca.custoUnitario != null ? currencyFormatter.format(peca.custoUnitario) : 'Sem custo'}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Atualizado automaticamente a cada compra recebida.
-                </p>
-              </>
-            ) : (
-              <Input
-                id="peca-custo-unitario"
-                type="number"
-                min="0"
-                step="0.01"
-                value={values.custoUnitario}
-                onChange={(event) => handleChange('custoUnitario', event.target.value === '' ? '' : Number(event.target.value))}
-              />
-            )}
-          </div>
+                <p className="text-xs text-muted-foreground">Atualizado automaticamente a cada compra recebida.</p>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              A peça é criada com estoque zerado. O saldo entra pelo botão &quot;Saldo inicial&quot;, durante a
+              implantação, ou por compras recebidas.
+            </p>
+          )}
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/client'
-import type { Peca, PecaEdicaoPayload, PecaPayload } from '@/types/Peca'
+import type { Peca, PecaPayload, SaldoInicialPayload } from '@/types/Peca'
 
 export interface PageResponse<T> {
   content: T[]
@@ -30,7 +30,7 @@ export async function criarPeca(payload: PecaPayload): Promise<Peca> {
   return data
 }
 
-export async function atualizarPeca(id: number, payload: PecaEdicaoPayload): Promise<Peca> {
+export async function atualizarPeca(id: number, payload: PecaPayload): Promise<Peca> {
   const { data } = await apiClient.put<Peca>(`/pecas/${id}`, payload)
   return data
 }
@@ -38,4 +38,8 @@ export async function atualizarPeca(id: number, payload: PecaEdicaoPayload): Pro
 export async function buscarPecasAbaixoDoMinimo(): Promise<Peca[]> {
   const { data } = await apiClient.get<Peca[]>('/pecas/abaixo-do-minimo')
   return data
+}
+
+export async function registrarSaldoInicial(id: number, payload: SaldoInicialPayload): Promise<void> {
+  await apiClient.post(`/pecas/${id}/saldo-inicial`, payload)
 }

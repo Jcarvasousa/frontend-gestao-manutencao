@@ -30,9 +30,8 @@ export function KpiBacklog() {
 
   let subtexto: string | null = null
   if (status.contagens) {
-    const { ABERTA, EM_ANDAMENTO, AGUARDANDO_PECA } = status.contagens
-    subtexto = `${ABERTA} ${ABERTA === 1 ? 'aberta' : 'abertas'} · ${EM_ANDAMENTO} em andamento`
-    if (AGUARDANDO_PECA > 0) subtexto += `, ${AGUARDANDO_PECA} aguardando peça`
+    const { ABERTA, CONCLUIDA, CANCELADA } = status.contagens
+    subtexto = `${ABERTA} ${ABERTA === 1 ? 'aberta' : 'abertas'} · ${CONCLUIDA} ${CONCLUIDA === 1 ? 'concluída' : 'concluídas'} · ${CANCELADA} ${CANCELADA === 1 ? 'cancelada' : 'canceladas'}`
   }
 
   return (

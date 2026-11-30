@@ -19,12 +19,14 @@ export interface PecaPayload {
 	categoria: string | null
 	unidadeMedida: UnidadeMedida
 	localizacaoFisica: string | null
-	quantidadeAtual: number
 	estoqueMinimo: number | null
-	custoUnitario: number | null
 }
 
-export type PecaEdicaoPayload = Omit<PecaPayload, 'quantidadeAtual' | 'custoUnitario'>
+export interface SaldoInicialPayload {
+	quantidade: number
+	custoUnitario: number
+	justificativa: string
+}
 
 export interface PecaFormValues {
 	codigo: string
@@ -32,7 +34,5 @@ export interface PecaFormValues {
 	categoria: string
 	unidadeMedida: UnidadeMedida | ''
 	localizacaoFisica: string
-	quantidadeAtual: number
 	estoqueMinimo: number | ''
-	custoUnitario: number | ''
 }

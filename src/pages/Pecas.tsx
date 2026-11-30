@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Pencil } from 'lucide-react'
+import { buscarImplantacao } from '@/api/implantacao'
 import { buscarPecas } from '@/api/pecas'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { MovimentacaoAjusteDialog } from '@/components/MovimentacaoAjusteDialog'
+import { ImplantacaoPanel } from '@/components/ImplantacaoPanel'
 import { PecaFormDialog } from '@/components/PecaFormDialog'
+import { SaldoInicialDialog } from '@/components/SaldoInicialDialog'
 import {
   Table,
   TableBody,
@@ -17,6 +19,8 @@ import {
 import { Input } from '@/components/ui/input'
 import type { Peca } from '@/types/Peca'
 import { UNIDADE_MEDIDA_LABELS } from '@/types/UnidadeMedida'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_ESTOQUE } from '@/lib/navegacao'
 
 const PAGE_SIZE = 10
 
@@ -33,7 +37,7 @@ export function Pecas() {
   const [debouncedCodigo, setDebouncedCodigo] = useState('')
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [pecaEmEdicao, setPecaEmEdicao] = useState<Peca | null>(null)
-  const [pecaEmAjuste, setPecaEmAjuste] = useState<Peca | null>(null)
+  const [pecaSaldoInicial, setPecaSaldoInicial] = useState<Peca | null>(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -55,6 +59,13 @@ export function Pecas() {
     }),
   })
 
+  const implantacao = useQuery({
+    queryKey: ['implantacao'],
+    queryFn: buscarImplantacao,
+  })
+
+  const implantacaoAtiva = implantacao.data?.implantacaoAtiva === true
+
   const paginaAtual = (query.data?.number ?? page) + 1
   const totalPaginas = query.data?.totalPages ?? 0
   const pecas = query.data?.content ?? []
@@ -63,6 +74,10 @@ export function Pecas() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Peças</h2>
+
+      <SubNav itens={GRUPO_ESTOQUE.abas} rotulo="Estoque" />
+
+      {implantacao.data && <ImplantacaoPanel ativa={implantacaoAtiva} />}
 
       <div className="mt-6 flex justify-end">
         <Button onClick={() => setIsCreateDialogOpen(true)}>Nova Peça</Button>
@@ -147,14 +162,16 @@ export function Pecas() {
                         >
                           <Pencil aria-hidden="true" />
                         </Button>
-                        <Button
-                          aria-label={`Ajustar estoque da peça ${peca.codigo}`}
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setPecaEmAjuste(peca)}
-                        >
-                          Ajustar estoque
-                        </Button>
+                        {implantacaoAtiva && (
+                          <Button
+                            aria-label={`Lançar saldo inicial da peça ${peca.codigo}`}
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPecaSaldoInicial(peca)}
+                          >
+                            Saldo inicial
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -200,12 +217,12 @@ export function Pecas() {
         }}
         peca={pecaEmEdicao}
       />
-      <MovimentacaoAjusteDialog
-        open={Boolean(pecaEmAjuste)}
+      <SaldoInicialDialog
+        open={Boolean(pecaSaldoInicial)}
         onOpenChange={(open) => {
-          if (!open) setPecaEmAjuste(null)
+          if (!open) setPecaSaldoInicial(null)
         }}
-        peca={pecaEmAjuste}
+        peca={pecaSaldoInicial}
       />
     </section>
   )

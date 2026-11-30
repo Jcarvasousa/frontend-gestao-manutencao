@@ -120,7 +120,7 @@ export function RelatorioCustoMaquinasCard() {
                 </TableRow>
               </TableFooter>
             </Table>
-            <p className="mt-2 text-xs text-muted-foreground">Mão de obra = técnicos + terceiros</p>
+            <p className="mt-2 text-xs text-muted-foreground">Mão de obra = apontamentos de técnicos + notas de serviços de terceiros</p>
             <div className="mt-4 flex items-center justify-end gap-3">
               {erroPdf && <p className="text-sm text-destructive">{erroPdf}</p>}
               <Button variant="outline" size="sm" disabled={baixando} onClick={baixarPdf}>

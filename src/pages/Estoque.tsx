@@ -14,6 +14,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { TIPO_MOVIMENTACAO_INFO, type TipoMovimentacao } from '@/types/MovimentacaoEstoque'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_ESTOQUE } from '@/lib/navegacao'
 
 const PAGE_SIZE = 10
 
@@ -66,6 +68,8 @@ export function Estoque() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Movimentações</h2>
+
+      <SubNav itens={GRUPO_ESTOQUE.abas} rotulo="Estoque" />
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">

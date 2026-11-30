@@ -9,7 +9,7 @@ import { janelaDe12Meses } from '@/components/dashboard/formatos'
 
 const STALE_60S = 60_000
 
-export const STATUS_ORDEM: StatusManutencao[] = ['ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO_PECA', 'CONCLUIDA', 'CANCELADA']
+export const STATUS_ORDEM: StatusManutencao[] = ['ABERTA', 'CONCLUIDA', 'CANCELADA']
 export const TIPOS: TipoManutencao[] = ['CORRETIVA', 'PREVENTIVA']
 
 export function useKpis() {

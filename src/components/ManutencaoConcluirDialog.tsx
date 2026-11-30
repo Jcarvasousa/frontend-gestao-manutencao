@@ -11,9 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { hojeLocalISO, paraDataISO } from '@/lib/datas'
 import { mensagemDeErro } from '@/lib/erros'
 import { invalidarDadosDeManutencao } from '@/lib/manutencaoQueries'
 import type { Manutencao, ManutencaoConcluirPayload } from '@/types/Manutencao'
@@ -28,15 +30,21 @@ interface ConcluirFormValues {
   descricaoServico: string
   maquinaLiberadaParaUso: '' | 'sim' | 'nao'
   condicoesSeguranca: string
+  dataInicio: string
+  dataConclusao: string
+  dataParada: string
 }
 
 type FieldErrors = Partial<Record<keyof ConcluirFormValues, string>>
 
-function valoresIniciais(): ConcluirFormValues {
+function valoresIniciais(manutencao: Manutencao | null): ConcluirFormValues {
   return {
     descricaoServico: '',
     maquinaLiberadaParaUso: '',
     condicoesSeguranca: '',
+    dataInicio: paraDataISO(manutencao?.dataInicio),
+    dataConclusao: hojeLocalISO(),
+    dataParada: paraDataISO(manutencao?.dataParada),
   }
 }
 
@@ -44,17 +52,19 @@ const ERRO_PADRAO = 'Não foi possível concluir a manutenção. Tente novamente
 
 function mensagemDeConclusao(error: unknown): string {
   const mensagem = mensagemDeErro(error, ERRO_PADRAO)
-  // O backend responde 409 quando não há técnico nem serviço de terceiro vinculado.
-  if (axios.isAxiosError(error) && error.response?.status === 409 && /respons[aá]vel|t[eé]cnico|terceiro/i.test(mensagem)) {
-    return `${mensagem} Vincule um técnico ou um serviço de terceiro na seção de Detalhes da manutenção e tente concluir novamente.`
+  // O backend responde 409 quando não há apontamento de técnico nem serviço de terceiro vinculado.
+  if (axios.isAxiosError(error) && error.response?.status === 409 && /apontamento|t[eé]cnico|terceiro/i.test(mensagem)) {
+    return 'A manutenção precisa de apontamento de técnico ou de um serviço de terceiro vinculado. Registre um deles nos Detalhes da manutenção e tente concluir novamente.'
   }
   return mensagem
 }
 
 export function ManutencaoConcluirDialog({ open, onOpenChange, manutencao }: ManutencaoConcluirDialogProps) {
   const queryClient = useQueryClient()
-  const [values, setValues] = useState<ConcluirFormValues>(() => valoresIniciais())
+  const [values, setValues] = useState<ConcluirFormValues>(() => valoresIniciais(manutencao))
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const hoje = hojeLocalISO()
+  const exigeDataParada = manutencao?.tipo === 'CORRETIVA'
 
   const mutation = useMutation({
     mutationFn: async (formValues: ConcluirFormValues) => {
@@ -64,6 +74,9 @@ export function ManutencaoConcluirDialog({ open, onOpenChange, manutencao }: Man
         descricaoServico: formValues.descricaoServico.trim(),
         maquinaLiberadaParaUso: formValues.maquinaLiberadaParaUso === 'sim',
         condicoesSeguranca: formValues.condicoesSeguranca.trim(),
+        dataInicio: formValues.dataInicio,
+        dataConclusao: formValues.dataConclusao,
+        dataParada: exigeDataParada ? formValues.dataParada : null,
       }
 
       return concluirManutencao(manutencao.id, payload)
@@ -78,7 +91,7 @@ export function ManutencaoConcluirDialog({ open, onOpenChange, manutencao }: Man
 
   useEffect(() => {
     if (open) {
-      setValues(valoresIniciais())
+      setValues(valoresIniciais(manutencao))
       setFieldErrors({})
       resetMutation()
     }
@@ -99,6 +112,29 @@ export function ManutencaoConcluirDialog({ open, onOpenChange, manutencao }: Man
     if (!values.descricaoServico.trim()) errors.descricaoServico = 'Informe a descrição do serviço.'
     if (!values.maquinaLiberadaParaUso) errors.maquinaLiberadaParaUso = 'Informe se a máquina está liberada para uso.'
     if (!values.condicoesSeguranca.trim()) errors.condicoesSeguranca = 'Informe as condições de segurança.'
+
+    const hojeAtual = hojeLocalISO()
+    if (!values.dataInicio) {
+      errors.dataInicio = 'Informe a data de início.'
+    } else if (values.dataInicio > hojeAtual) {
+      errors.dataInicio = 'A data de início não pode ser futura.'
+    }
+    if (!values.dataConclusao) {
+      errors.dataConclusao = 'Informe a data de conclusão.'
+    } else if (values.dataConclusao > hojeAtual) {
+      errors.dataConclusao = 'A data de conclusão não pode ser futura.'
+    } else if (values.dataInicio && values.dataInicio > values.dataConclusao) {
+      errors.dataConclusao = 'A data de conclusão não pode ser anterior à data de início.'
+    }
+    if (exigeDataParada) {
+      if (!values.dataParada) {
+        errors.dataParada = 'Informe a data em que a máquina parou.'
+      } else if (values.dataParada > hojeAtual) {
+        errors.dataParada = 'A data de parada não pode ser futura.'
+      } else if (values.dataInicio && values.dataParada > values.dataInicio) {
+        errors.dataParada = 'A data de parada não pode ser posterior à data de início.'
+      }
+    }
 
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
@@ -133,6 +169,49 @@ export function ManutencaoConcluirDialog({ open, onOpenChange, manutencao }: Man
             />
             {fieldErrors.descricaoServico && (
               <p className="text-sm text-destructive">{fieldErrors.descricaoServico}</p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="concluir-data-inicio">Data de início</Label>
+              <Input
+                id="concluir-data-inicio"
+                type="date"
+                max={hoje}
+                value={values.dataInicio}
+                onChange={(event) => handleChange('dataInicio', event.target.value)}
+                aria-invalid={Boolean(fieldErrors.dataInicio)}
+              />
+              {fieldErrors.dataInicio && <p className="text-sm text-destructive">{fieldErrors.dataInicio}</p>}
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="concluir-data-conclusao">Data de conclusão</Label>
+              <Input
+                id="concluir-data-conclusao"
+                type="date"
+                max={hoje}
+                value={values.dataConclusao}
+                onChange={(event) => handleChange('dataConclusao', event.target.value)}
+                aria-invalid={Boolean(fieldErrors.dataConclusao)}
+              />
+              {fieldErrors.dataConclusao && <p className="text-sm text-destructive">{fieldErrors.dataConclusao}</p>}
+            </div>
+
+            {exigeDataParada && (
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="concluir-data-parada">Data em que a máquina parou</Label>
+                <Input
+                  id="concluir-data-parada"
+                  type="date"
+                  max={hoje}
+                  value={values.dataParada}
+                  onChange={(event) => handleChange('dataParada', event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.dataParada)}
+                />
+                {fieldErrors.dataParada && <p className="text-sm text-destructive">{fieldErrors.dataParada}</p>}
+              </div>
             )}
           </div>
 

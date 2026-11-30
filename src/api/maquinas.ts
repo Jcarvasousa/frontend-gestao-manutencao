@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { PageResponse } from '@/api/pecas'
-import type { Maquina, MaquinaPayload, StatusMaquina } from '@/types/Maquina'
+import type { Maquina, MaquinaPayload, MaquinaStatusPayload, StatusMaquina } from '@/types/Maquina'
 
 export interface MaquinasFiltro {
   page?: number
@@ -27,7 +27,7 @@ export async function atualizarMaquina(id: number, payload: MaquinaPayload): Pro
   return data
 }
 
-export async function atualizarStatusMaquina(id: number, status: StatusMaquina): Promise<Maquina> {
-  const { data } = await apiClient.patch<Maquina>(`/maquinas/${id}/status`, { status })
+export async function atualizarStatusMaquina(id: number, payload: MaquinaStatusPayload): Promise<Maquina> {
+  const { data } = await apiClient.patch<Maquina>(`/maquinas/${id}/status`, payload)
   return data
 }

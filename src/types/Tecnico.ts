@@ -5,18 +5,17 @@ export interface Tecnico {
 	cargaHorariaDiaria: number
 	ativo: boolean
 	custoPorHora: number
+	motivoInativacao: string | null
 }
 
 export interface TecnicoPayload {
 	nome: string
 	salarioMensal: number
 	cargaHorariaDiaria: number
-	ativo: boolean
 }
 
 export interface TecnicoFormValues {
 	nome: string
 	salarioMensal: string
 	cargaHorariaDiaria: string
-	ativo: boolean
 }

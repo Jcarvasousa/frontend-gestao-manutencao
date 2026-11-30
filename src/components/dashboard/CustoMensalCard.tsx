@@ -18,7 +18,7 @@ import { X } from 'lucide-react'
 
 const COR_PECAS = '#2DD4BF'
 const COR_MAO_DE_OBRA = '#64748B'
-const ROTULO_MAO_DE_OBRA = 'Mão de obra (técnicos + terceiros)'
+const ROTULO_MAO_DE_OBRA = 'Mão de obra (apontamentos + notas de terceiros)'
 const MARGEM_DIREITA = 12
 const LARGURA_Y = 56
 const LARGURA_Y_COMPACTO = 42

@@ -6,6 +6,8 @@ import { RelatorioOrcamentoMensalCard } from '@/components/RelatorioOrcamentoMen
 import { RelatorioOrcamentoAnualCard } from '@/components/RelatorioOrcamentoAnualCard'
 import { RelatorioGastoRealizadoCard } from '@/components/RelatorioGastoRealizadoCard'
 import { NOMES_MESES } from '@/lib/meses'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_RELATORIOS } from '@/lib/navegacao'
 
 export function Relatorios() {
   const dataAtual = new Date()
@@ -16,6 +18,8 @@ export function Relatorios() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Relatórios</h2>
+
+      <SubNav itens={GRUPO_RELATORIOS.abas} rotulo="Relatórios" />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">

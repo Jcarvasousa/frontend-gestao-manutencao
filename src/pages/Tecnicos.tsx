@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
-import { buscarTecnicos } from '@/api/tecnicos'
+import { buscarTecnicos, inativarTecnico, reativarTecnico } from '@/api/tecnicos'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { MotivoDialog } from '@/components/MotivoDialog'
 import { TecnicoFormDialog } from '@/components/TecnicoFormDialog'
 import {
   Table,
@@ -14,7 +15,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
+import { mensagemDeErro } from '@/lib/erros'
 import type { Tecnico } from '@/types/Tecnico'
+import { SubNav } from '@/components/SubNav'
+import { GRUPO_CADASTROS } from '@/lib/navegacao'
 
 const PAGE_SIZE = 10
 
@@ -24,11 +28,13 @@ const currencyFormatter = new Intl.NumberFormat('pt-BR', {
 })
 
 export function Tecnicos() {
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [nome, setNome] = useState('')
   const [debouncedNome, setDebouncedNome] = useState('')
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [tecnicoEmEdicao, setTecnicoEmEdicao] = useState<Tecnico | null>(null)
+  const [tecnicoAInativar, setTecnicoAInativar] = useState<Tecnico | null>(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -48,6 +54,25 @@ export function Tecnicos() {
     }),
   })
 
+  const inativacao = useMutation({
+    mutationFn: ({ id, motivo }: { id: number; motivo: string }) => inativarTecnico(id, { motivo }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['tecnicos'] })
+      setTecnicoAInativar(null)
+    },
+  })
+
+  const reativacao = useMutation({
+    mutationFn: (id: number) => reativarTecnico(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tecnicos'] }),
+  })
+
+  const { reset: resetInativacao } = inativacao
+
+  useEffect(() => {
+    if (tecnicoAInativar) resetInativacao()
+  }, [tecnicoAInativar, resetInativacao])
+
   const paginaAtual = (query.data?.number ?? page) + 1
   const totalPaginas = query.data?.totalPages ?? 0
   const tecnicos = query.data?.content ?? []
@@ -56,6 +81,8 @@ export function Tecnicos() {
     <section className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-sm font-medium text-muted-foreground">Módulo</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight">Técnicos</h2>
+
+      <SubNav itens={GRUPO_CADASTROS.abas} rotulo="Cadastros" />
 
       <div className="mt-6 flex justify-end">
         <Button onClick={() => setIsCreateDialogOpen(true)}>Novo Técnico</Button>
@@ -74,6 +101,12 @@ export function Tecnicos() {
           />
         </div>
       </div>
+
+      {reativacao.isError && (
+        <p className="mt-4 text-sm text-destructive" role="alert">
+          {mensagemDeErro(reativacao.error, 'Não foi possível reativar o técnico. Tente novamente.')}
+        </p>
+      )}
 
       <div className="mt-6 overflow-hidden rounded-lg border">
         {query.isPending ? (
@@ -102,18 +135,45 @@ export function Tecnicos() {
                   <TableCell>{tecnico.cargaHorariaDiaria} h</TableCell>
                   <TableCell>{currencyFormatter.format(tecnico.custoPorHora)}</TableCell>
                   <TableCell>
-                    {tecnico.ativo ? <Badge>Ativo</Badge> : <Badge variant="secondary">Inativo</Badge>}
+                    {tecnico.ativo ? (
+                      <Badge>Ativo</Badge>
+                    ) : (
+                      <Badge variant="secondary" title={tecnico.motivoInativacao ?? undefined}>
+                        Inativo
+                      </Badge>
+                    )}
+                    {!tecnico.ativo && tecnico.motivoInativacao && (
+                      <span className="mt-1 block max-w-xs text-xs text-muted-foreground">
+                        {tecnico.motivoInativacao}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      aria-label={`Editar técnico ${tecnico.nome}`}
-                      title={`Editar técnico ${tecnico.nome}`}
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setTecnicoEmEdicao(tecnico)}
-                    >
-                      <Pencil aria-hidden="true" />
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        aria-label={`Editar técnico ${tecnico.nome}`}
+                        title={`Editar técnico ${tecnico.nome}`}
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTecnicoEmEdicao(tecnico)}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                      {tecnico.ativo ? (
+                        <Button size="sm" variant="outline" onClick={() => setTecnicoAInativar(tecnico)}>
+                          Inativar
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={reativacao.isPending && reativacao.variables === tecnico.id}
+                          onClick={() => reativacao.mutate(tecnico.id)}
+                        >
+                          Reativar
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -157,6 +217,25 @@ export function Tecnicos() {
           if (!open) setTecnicoEmEdicao(null)
         }}
         tecnico={tecnicoEmEdicao}
+      />
+      <MotivoDialog
+        open={Boolean(tecnicoAInativar)}
+        onOpenChange={(open) => {
+          if (!open) setTecnicoAInativar(null)
+        }}
+        titulo="Inativar técnico"
+        descricao={tecnicoAInativar ? `Informe o motivo da inativação do técnico "${tecnicoAInativar.nome}".` : ''}
+        rotuloConfirmar="Inativar"
+        rotuloPendente="Inativando..."
+        pendente={inativacao.isPending}
+        erro={
+          inativacao.isError
+            ? mensagemDeErro(inativacao.error, 'Não foi possível inativar o técnico. Tente novamente.')
+            : null
+        }
+        onConfirmar={(motivo) => {
+          if (tecnicoAInativar) inativacao.mutate({ id: tecnicoAInativar.id, motivo })
+        }}
       />
     </section>
   )

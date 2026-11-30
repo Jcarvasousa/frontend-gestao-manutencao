@@ -27,7 +27,6 @@ function valoresIniciais(tecnico?: Tecnico | null): TecnicoFormValues {
     nome: tecnico?.nome ?? '',
     salarioMensal: tecnico ? String(tecnico.salarioMensal) : '',
     cargaHorariaDiaria: tecnico ? String(tecnico.cargaHorariaDiaria) : '',
-    ativo: tecnico?.ativo ?? true,
   }
 }
 
@@ -55,7 +54,6 @@ export function TecnicoFormDialog({ open, onOpenChange, tecnico }: TecnicoFormDi
         nome: formValues.nome.trim(),
         salarioMensal: Number(formValues.salarioMensal),
         cargaHorariaDiaria: Number(formValues.cargaHorariaDiaria),
-        ativo: formValues.ativo,
       }
 
       return isEditing && tecnico ? atualizarTecnico(tecnico.id, payload) : criarTecnico(payload)
@@ -146,17 +144,6 @@ export function TecnicoFormDialog({ open, onOpenChange, tecnico }: TecnicoFormDi
             {fieldErrors.cargaHorariaDiaria && (
               <p className="text-sm text-destructive">{fieldErrors.cargaHorariaDiaria}</p>
             )}
-          </div>
-
-          <div className="flex items-center gap-2 sm:col-span-2">
-            <input
-              id="tecnico-ativo"
-              type="checkbox"
-              checked={values.ativo}
-              onChange={(event) => handleChange('ativo', event.target.checked)}
-              className="size-4 rounded border-input"
-            />
-            <Label htmlFor="tecnico-ativo">Ativo</Label>
           </div>
 
           <DialogFooter className="sm:col-span-2">
