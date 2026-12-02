@@ -9,6 +9,15 @@ Interface web do sistema de gestão de manutenção industrial (CMMS). Este repo
 
 ![Dashboard no computador](docs/img/dashboard-desktop.png)
 
+<details>
+<summary>Mais telas do Dashboard</summary>
+
+![Custo dos últimos 12 meses e peças abaixo do mínimo](docs/img/dashboard-desktop-2.png)
+
+![Custo por setor, preventiva x corretiva e compras pendentes](docs/img/dashboard-desktop-3.png)
+
+</details>
+
 ## Demonstração ao vivo
 
 | | |
@@ -17,7 +26,7 @@ Interface web do sistema de gestão de manutenção industrial (CMMS). Este repo
 | Login de demonstração | usuário `demo` · senha `demo123` |
 
 - A API roda em plano gratuito: **na primeira visita pode levar até 1 minuto para responder**. O Dashboard avisa quando isso acontece.
-- Os dados são **fictícios e reiniciados todo dia às 2h (Brasília)**.
+- Os dados são **fictícios e reiniciados todo dia por volta das 2h (Brasília)**.
 - Roteiro sugerido de 2 minutos: veja o [README do backend](https://github.com/Jcarvasousa/gestao-manutencao-api#roteiro-de-2-minutos).
 
 ## O que tem aqui
